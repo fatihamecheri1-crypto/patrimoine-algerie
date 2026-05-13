@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="theme-color" content="#080705"/>
+<meta name="description" content="Découvrez le patrimoine algérien — carte interactive des monuments classés et inscrits à l'inventaire"/>
+<meta property="og:title" content="Carte du Patrimoine Algérien"/>
+<meta property="og:description" content="Explorez les 67 sites patrimoniaux classés d'Alger sur une carte interactive."/>
+<meta property="og:type" content="website"/>
+<title>Carte du Patrimoine Algérien</title>
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png"/>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet"/>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<!-- App CSS -->
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ══ SPLASH ══ -->
+<div id="splash">
+  <div class="spl-ornament"><div class="spl-icon">🏛️</div></div>
+  <div class="spl-title">Carte du Patrimoine<br>Algérien</div>
+  <div class="spl-arabic">التراث الجزائري</div>
+  <div class="spl-sub">Découvrir · Explorer · Valoriser</div>
+  <div class="spl-bar"><div class="spl-prog"></div></div>
+  <div class="spl-count" id="spl-count">Chargement…</div>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header id="hdr">
+  <button id="mob-tog" onclick="toggleSide()" aria-label="Menu">☰</button>
+  <div id="logo-wrap" onclick="nav('home')" role="button" tabindex="0">
+    <div class="logo-gem">🏛️</div>
+    <div class="logo-txt">
+      <b>Carte du Patrimoine</b>
+      <small>Algérien</small>
+    </div>
+  </div>
+  <div id="srch-wrap">
+    <span class="si" aria-hidden="true">🔍</span>
+    <input id="srch" type="text" placeholder="Rechercher site, wilaya, type…"
+           oninput="onSearch(this.value)" autocomplete="off" aria-label="Rechercher"/>
+    <button id="srch-x" onclick="clearSrch()" aria-label="Effacer">✕</button>
+  </div>
+  <button id="flt-btn" onclick="toggleFlt()" aria-label="Filtres">
+    ⚙️ Filtres <span id="flt-bdg" aria-live="polite"></span>
+  </button>
+  <nav id="nav-row" aria-label="Navigation principale">
+    <button class="nbtn" onclick="nav('home')">🏠 <span class="lbl">Accueil</span></button>
+    <button class="nbtn" onclick="nav('circuits')">🗺️ <span class="lbl">Circuits</span></button>
+    <button class="nbtn" onclick="nav('passport')">🎫 <span class="lbl">Passeport</span></button>
+    <button class="nbtn" onclick="nav('about')">✨ <span class="lbl">À propos</span></button>
+    <button class="nbtn" onclick="nav('contact')">✉️ <span class="lbl">Contact</span></button>
+    <button class="nbtn" onclick="nav('qr')">📱</button>
+  </nav>
+</header>
+
+<!-- ══ FILTER DRAWER ══ -->
+<div id="flt-drw" role="dialog" aria-label="Filtres">
+  <div class="fd-hdr">
+    <h3>Filtres</h3>
+    <button class="fd-close" onclick="toggleFlt()" aria-label="Fermer">✕</button>
+  </div>
+  <div class="fd-body">
+    <div class="fd-grp">
+      <span class="fd-lbl">Statut de protection</span>
+      <div class="fd-chips" id="fc-statut"></div>
+    </div>
+    <div class="fd-grp">
+      <span class="fd-lbl">Type de bien</span>
+      <div class="fd-chips" id="fc-type"></div>
+    </div>
+    <div class="fd-grp">
+      <span class="fd-lbl">Wilaya</span>
+      <div class="fd-chips" id="fc-wilaya"></div>
+    </div>
+  </div>
+  <div class="fd-foot">
+    <button class="fd-reset" onclick="resetFlt()">Réinitialiser</button>
+    <button class="fd-apply" onclick="applyFlt()">Appliquer</button>
+  </div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<div id="app">
+  <div id="sidebar">
+
+    <!-- HOME -->
+    <div id="pnl-home" class="pnl on" style="overflow-y:auto;">
+      <div class="sdj" id="sdj-wrap">
+        <button class="sdj-next" onclick="nextSDJ(event)">→ Suivant</button>
+        <div class="sdj-badge">⭐ Site du jour</div>
+        <div class="sdj-icon" id="sdj-icon"></div>
+        <div class="sdj-name" id="sdj-name"></div>
+        <div class="sdj-quote" id="sdj-quote"></div>
+        <button class="sdj-cta" id="sdj-cta">Découvrir ce site →</button>
+      </div>
+      <div class="home-section">
+        <div class="stats-row">
+          <div class="scard"><div class="scard-n">67</div><div class="scard-l">Sites</div></div>
+          <div class="scard"><div class="scard-n">52</div><div class="scard-l">Classés</div></div>
+          <div class="scard"><div class="scard-n">4</div><div class="scard-l">Circuits</div></div>
+          <div class="scard"><div class="scard-n" id="fav-count-home">0</div><div class="scard-l">Favoris</div></div>
+        </div>
+        <div class="home-sec-lbl">Sites phares <a onclick="nav('list')">Voir tout →</a></div>
+        <div class="feat-grid" id="feat-grid"></div>
+        <div class="home-sec-lbl">Circuits touristiques <a onclick="nav('circuits')">Voir tout →</a></div>
+        <div class="circ-row" id="circ-home"></div>
+        <div class="home-acts">
+          <button class="hbtn hbtn-g" onclick="nav('list')">📋 Tous les sites</button>
+          <button class="hbtn hbtn-s" onclick="nav('circuits')">🗺️ Circuits</button>
+        </div>
+        <div class="home-sec-lbl">Explorer par type</div>
+        <div class="tychips" id="tychips"></div>
+      </div>
+      <div class="passport-promo" onclick="nav('passport')" role="button" tabindex="0">
+        <div class="pp-icon">🎫</div>
+        <div class="pp-text">
+          <b>Passeport du Visiteur</b>
+          <span>Collectez des tampons et gagnez des badges.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <div id="pnl-list" class="pnl" style="flex-direction:column;">
+      <div class="pnl-hdr">
+        <span class="pnl-title">📋 Sites patrimoniaux</span>
+        <button class="bk" onclick="nav('home')">← Accueil</button>
+      </div>
+      <div id="list-tabs">
+        <button class="ltab on" onclick="switchTab('all',this)">Tous <span id="tab-all"></span></button>
+        <button class="ltab" onclick="switchTab('favs',this)">★ Favoris <span id="tab-fav"></span></button>
+        <button class="ltab" onclick="switchTab('visited',this)">✓ Visités <span id="tab-vis"></span></button>
+      </div>
+      <div id="list-info">
+        <span id="list-label">67 sites</span>
+        <span class="sort-label">A → Z</span>
+      </div>
+      <div id="sites-ul"></div>
+    </div>
+
+    <!-- DETAIL -->
+    <div id="pnl-detail" class="pnl">
+      <div id="det-back" onclick="backDet()" role="button" tabindex="0">← Retour</div>
+      <div id="det-content"></div>
+    </div>
+
+    <!-- CIRCUITS -->
+    <div id="pnl-circuits" class="pnl" style="flex-direction:column;">
+      <div class="pnl-hdr">
+        <span class="pnl-title">🗺️ Circuits touristiques</span>
+        <button class="bk" onclick="nav('home')">← Accueil</button>
+      </div>
+      <div class="pscroll" id="circ-body"></div>
+    </div>
+
+    <!-- PASSPORT -->
+    <div id="pnl-passport" class="pnl" style="flex-direction:column;">
+      <div class="pnl-hdr">
+        <span class="pnl-title">🎫 Passeport du Visiteur</span>
+        <button class="bk" onclick="nav('home')">← Accueil</button>
+      </div>
+      <div class="pscroll" id="passport-body"></div>
+    </div>
+
+    <!-- ABOUT -->
+    <div id="pnl-about" class="pnl" style="flex-direction:column;">
+      <div class="pnl-hdr">
+        <span class="pnl-title">✨ À propos</span>
+        <button class="bk" onclick="nav('home')">← Accueil</button>
+      </div>
+      <div class="pscroll" id="about-body"></div>
+    </div>
+
+    <!-- CONTACT -->
+    <div id="pnl-contact" class="pnl" style="flex-direction:column;">
+      <div class="pnl-hdr">
+        <span class="pnl-title">✉️ Contact</span>
+        <button class="bk" onclick="nav('home')">← Accueil</button>
+      </div>
+      <div class="pscroll" id="contact-body"></div>
+    </div>
+
+    <!-- QR -->
+    <div id="pnl-qr" class="pnl" style="flex-direction:column;">
+      <div class="pnl-hdr">
+        <span class="pnl-title">📱 Accès mobile</span>
+        <button class="bk" onclick="nav('home')">← Accueil</button>
+      </div>
+      <div class="pscroll" id="qr-body"></div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+  <!-- MAP -->
+  <div id="map-wrap">
+    <div id="map"></div>
+    <div id="map-btns">
+      <button class="mcbtn" onclick="resetView()">🎯 Recentrer</button>
+      <button class="mcbtn" id="btn-clr-circ" style="display:none" onclick="clearCircuit()">✕ Circuit</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" role="alert" aria-live="polite"></div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
